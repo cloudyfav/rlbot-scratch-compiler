@@ -29,22 +29,22 @@ pub fn report(b: &Bot, op: &str, a: Args) -> V {
         "operator_gt" => V::from(compare(x("OPERAND1"), x("OPERAND2")) > 0),
         "operator_lt" => V::from(compare(x("OPERAND1"), x("OPERAND2")) < 0),
         "operator_equals" => V::from(compare(x("OPERAND1"), x("OPERAND2")) == 0),
-        "operator_add" => V::from(number(x("NUM1")) + number(x("NUM2"))),
-        "operator_subtract" => V::from(number(x("NUM1")) - number(x("NUM2"))),
-        "operator_multiply" => V::from(number(x("NUM1")) * number(x("NUM2"))),
-        "operator_divide" => V::from(number(x("NUM1")) / number(x("NUM2"))),
+        "operator_add" => numeric(number(x("NUM1")) + number(x("NUM2"))),
+        "operator_subtract" => numeric(number(x("NUM1")) - number(x("NUM2"))),
+        "operator_multiply" => numeric(number(x("NUM1")) * number(x("NUM2"))),
+        "operator_divide" => numeric(number(x("NUM1")) / number(x("NUM2"))),
         "operator_mod" => {
             let l = number(x("NUM1"));
             let r = number(x("NUM2"));
-            V::from(l - (l / r).floor() * r)
+            numeric(l - (l / r).floor() * r)
         }
-        "operator_round" => V::from((number(x("NUM")) + 0.5).floor()),
-        "operator_mathop" => V::from(scratch_math(&text(x("OPERATOR")), number(x("NUM")))),
+        "operator_round" => numeric((number(x("NUM")) + 0.5).floor()),
+        "operator_mathop" => numeric(scratch_math(&text(x("OPERATOR")), number(x("NUM")))),
         "operator_random" => {
             let p = number(x("FROM"));
             let q = number(x("TO"));
             let (l, h) = (p.min(q), p.max(q));
-            V::from(if l.fract() == 0. && h.fract() == 0. {
+            numeric(if l.fract() == 0. && h.fract() == 0. {
                 l + (b.random() * (h - l + 1.)).floor()
             } else {
                 l + b.random() * (h - l)
@@ -101,12 +101,12 @@ fn parse(s: &V, kind: &str) -> std::result::Result<[f64; 3], V> {
     }
     Ok([number(&v[0]), number(&v[1]), number(&v[2])])
 }
-fn pack(a: [f64; 3]) -> V {
+fn pack<T: Copy + Into<f64> + std::fmt::Display>(a: [T; 3]) -> V {
     V::from(format!(
         "[{}]",
-        a.map(|x| if x == 0. {
+        a.map(|x| if x.into() == 0. {
             "0".into()
-        } else if x.is_finite() {
+        } else if x.into().is_finite() {
             x.to_string()
         } else {
             "null".into()
@@ -155,11 +155,11 @@ fn vector(op: &str, args: &Args) -> std::result::Result<V, V> {
 }
 
 fn xyz(v: &Vector3) -> V {
-    pack([v.x.into(), v.y.into(), v.z.into()])
+    pack([v.x, v.y, v.z])
 }
 
 fn rot(v: &Rotator) -> V {
-    pack([v.pitch.into(), v.yaw.into(), v.roll.into()])
+    pack([v.pitch, v.yaw, v.roll])
 }
 
 fn player_number(p: &PlayerInfo, field: &str) -> V {
@@ -254,9 +254,9 @@ fn extension(b: &Bot, op: &str, a: &Args) -> V {
         }
         "gamePacketPlayerHitbox" => p.map_or_else(zero, |p| from_box(&p.hitbox)),
         "gamePacketPlayerHitboxOffset" => p.map_or_else(nil, |p| xyz(&p.hitbox_offset)),
-        "gamePacketPlayerDodgeDir" => p.map_or_else(nil, |p| {
-            pack([p.dodge_dir.x.into(), p.dodge_dir.y.into(), 0.])
-        }),
+        "gamePacketPlayerDodgeDir" => {
+            p.map_or_else(nil, |p| pack([p.dodge_dir.x, p.dodge_dir.y, 0.]))
+        }
         "gamePacketPlayerLatestTouchLocation" => p
             .and_then(|p| p.latest_touch.as_ref())
             .map_or_else(nil, |t| xyz(&t.location)),

@@ -214,7 +214,7 @@ impl Bot {
         let entry = self.data.get_mut(key).expect("compiler resolved slot");
         match op {
             "data_setvariableto" => *entry = v.clone(),
-            "data_changevariableby" => *entry = V::from(number(entry) + number(v)),
+            "data_changevariableby" => *entry = numeric(number(entry) + number(v)),
             _ => {
                 let Some(list) = entry.as_array_mut() else {
                     return;
@@ -272,6 +272,13 @@ pub fn text(x: &V) -> String {
         V::Null => "".into(),
         V::Number(n) => n.as_f64().unwrap().to_string(),
         _ => x.to_string(),
+    }
+}
+pub fn numeric(n: f64) -> V {
+    match n {
+        f64::INFINITY => V::from("Infinity"),
+        f64::NEG_INFINITY => V::from("-Infinity"),
+        _ => V::from(n),
     }
 }
 pub fn number(x: &V) -> f64 {
