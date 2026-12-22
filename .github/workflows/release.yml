@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo build --release --locked --bin rlbot-scratch-compiler
+      - if: runner.os == 'Linux'
+        run: tar -czf rlbot-scratch-compiler-linux-x64.tar.gz -C target/release rlbot-scratch-compiler
+      - if: runner.os == 'Windows'
+        run: Compress-Archive target/release/rlbot-scratch-compiler.exe rlbot-scratch-compiler-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: rlbot-scratch-compiler-*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes rlbot-scratch-compiler-linux-x64.tar.gz rlbot-scratch-compiler-windows-x64.zip
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
