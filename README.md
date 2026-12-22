@@ -2,7 +2,6 @@
 
 `rlbot-scratch-compiler` translates Scratch bots into Rust and builds standalone executables for RLBot v5. The compiled bot can be ran without Scratch, TurboWarp, a bridge, or Rust.
 
-
 ## Compile a bot
 
 Install [Rust and Cargo](https://rustup.rs/), then download the compiler from **Releases** and extract it into your bot folder. Open a terminal there and replace `bot.sb3` with the path to your Scratch (.sb3) file.
