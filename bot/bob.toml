@@ -1,0 +1,8 @@
+[[config]]
+project_name = "ScratchBot"
+bot_configs = ["bot.toml"]
+
+[config.builder_config]
+builder_type = "rust"
+bin_name = "scratch-bot"
+targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-musl"]
